@@ -19,6 +19,7 @@ class EquipmentScheduler:
         self.enabled = True
 
         self.equipment_categories = {}
+        self.current_simulation_seconds = 0.0
 
         self.transition_log = deque(
             maxlen=max_log_size
@@ -207,6 +208,7 @@ class EquipmentScheduler:
             return
 
         minute = int(simulation_seconds // 60) % 1440
+        self.current_simulation_seconds = float(simulation_seconds)
 
         for equipment_id in self.manager.equipment:
 
@@ -293,11 +295,7 @@ class EquipmentScheduler:
                 and not self.is_equipment_on(equipment_id)
                 and self.should_be_on(
                     equipment_id,
-                    getattr(
-                        self.manager,
-                        "simulation_time",
-                        0
-                    )
+                    self.current_simulation_seconds
                 )
             )
         )
@@ -312,5 +310,6 @@ class EquipmentScheduler:
             "categories": self.equipment_categories.copy(),
             "recent_transitions": list(
                 self.transition_log
-            )[-10:]
+            )[-10:],
+            "pending_equipment": selt.pending_equipment
         }
