@@ -113,6 +113,10 @@ class Refrigerator(BaseEquipment):
 
         self.state = "OFF"
 
+        # CONSUMO ELETTRICO DEL SINGOLO INTERVALLO
+        self.interval_power_kw = 0.0
+        self.interval_energy_kwh = 0.0
+
     # =====================================================
     # CONFIGURAZIONE
     # =====================================================
@@ -291,8 +295,108 @@ class Refrigerator(BaseEquipment):
     # =====================================================
     # AGGIORNAMENTO PRINCIPALE
     # =====================================================
-
+    
     def update(self, dt_seconds):
+    
+        dt = float(dt_seconds)
+    
+        if not math.isfinite(dt) or dt <= 0:
+            return
+    
+        # =====================================================
+        # 1. POTENZA APPLICATA DURANTE L'INTERVALLO
+        # =====================================================
+    
+        interval_power = self.power_kw
+    
+        # =====================================================
+        # 2. TEMPO APERTURA PORTA
+        # =====================================================
+    
+        if self.door_open:
+            self.door_open_elapsed += dt
+        else:
+            self.door_open_elapsed = 0.0
+    
+        # =====================================================
+        # 3. GESTIONE FRIGORIFERO SPENTO
+        # =====================================================
+    
+        if not self.is_on:
+            self.cooling_on = False
+            self.defrost_active = False
+    
+        # =====================================================
+        # 4. EVOLUZIONE TERMICA
+        # =====================================================
+    
+        self.update_temperature(dt)
+    
+        # =====================================================
+        # 5. GESTIONE CICLI
+        # =====================================================
+    
+        if self.is_on:
+    
+            self._update_defrost(dt)
+    
+            self._update_thermostat()
+    
+        # =====================================================
+        # 6. POTENZA ISTANTANEA DEL NUOVO INTERVALLO
+        # =====================================================
+    
+        self.set_power(self.calculate_power())
+    
+        # =====================================================
+        # 7. CONSUMO ELETTRICO DELL'INTERVALLO
+        # =====================================================
+    
+        self.interval_power_kw = interval_power
+    
+        self.interval_energy_kwh = (
+            interval_power * dt / 3600.0
+        )
+    
+        self.energy_kwh += self.interval_energy_kwh
+    
+        # Corrente coerente con la potenza istantanea attuale
+        self._update_currents()
+    
+        # =====================================================
+        # 8. ALLARMI
+        # =====================================================
+    
+        self.update_alarms()
+    
+        # =====================================================
+        # 9. STATO OPERATIVO
+        # =====================================================
+    
+        if self.alarm:
+            self.state = "ALARM"
+    
+        elif not self.is_on:
+            self.state = "OFF"
+    
+        elif self.defrost_active:
+            self.state = "DEFROST"
+    
+        elif self.door_open:
+            self.state = "DOOR_OPEN"
+    
+        elif self.cooling_on:
+            self.state = "COOLING"
+    
+        else:
+            self.state = "STANDBY"
+
+
+
+
+
+    
+    def update_old(self, dt_seconds):
         dt = float(dt_seconds)
 
         if not math.isfinite(dt) or dt <= 0:
@@ -369,9 +473,15 @@ class Refrigerator(BaseEquipment):
             "high_temperature_alarm": self.high_temperature_alarm,
             "low_temperature_alarm": self.low_temperature_alarm,
             "door_alarm": self.door_alarm,
-
+            
+            "instantaneous_power_kw": self.power_kw,
+            "interval_power_kw": self.interval_power_kw,
+            "interval_energy_kwh": self.interval_energy_kwh,
+            "total_energy_kwh": self.energy_kwh,
+            
             "alarm": self.alarm,
             "alarm_code": self.alarm_code
+           
         }
 
     def get_data(self):
