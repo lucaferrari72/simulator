@@ -84,8 +84,45 @@ class Fryer(BaseEquipment):
     # =========================================================
     # AGGIORNAMENTO
     # =========================================================
-
+    
     def update(self, dt_seconds: float):
+        """Aggiorna temperatura, potenza ed energia."""
+    
+        dt_seconds = float(dt_seconds)
+    
+        if not math.isfinite(dt_seconds) or dt_seconds <= 0:
+            return
+    
+        # Potenza realmente applicata durante il tick.
+        interval_power_kw = self.power_kw
+    
+        if not self.is_on:
+            self.is_heating = False
+    
+            # Raffreddamento naturale dell'olio.
+            # La potenza è zero, ma continuano le dispersioni.
+            self.set_power(0.0)
+            self.update_thermal(dt_seconds)
+    
+        else:
+            # Riscaldamento e controllo termostatico.
+            self.update_thermal(dt_seconds)
+    
+            if self.target_temperature_c is not None:
+                self.is_heating = (
+                    self.power_kw > 0
+                )
+    
+        # Contabilizzazione dell'energia.
+        self.energy_kwh += (
+            interval_power_kw * dt_seconds / 3600.0
+        )
+    
+        self._update_currents()
+        self._check_alarms()
+
+    
+    def update_old(self, dt_seconds: float):
         """Aggiorna temperatura, potenza ed energia."""
 
         dt_seconds = float(dt_seconds)
