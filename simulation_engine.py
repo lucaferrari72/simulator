@@ -1,7 +1,7 @@
 
 import time
 
-from data.consumption_logger import ConsumptionLogger
+from database.consumption_logger import ConsumptionLogger
 
 
 class SimulationEngine:
