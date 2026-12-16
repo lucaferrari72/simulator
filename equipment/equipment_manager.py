@@ -3,6 +3,7 @@ class EquipmentManager:
     def __init__(self):
 
         self.equipment = {}
+        self.interval_data = {}
 
         # AUTO, FORCED_ON, FORCED_OFF
         self.operating_modes = {}
@@ -95,8 +96,44 @@ class EquipmentManager:
     # =====================================
     # AGGIORNAMENTO
     # =====================================
-
     def update_all(self, dt_seconds):
+    
+        if dt_seconds <= 0:
+            raise ValueError(
+                "Il tempo di aggiornamento deve essere positivo"
+            )
+    
+        self.interval_data = {}
+    
+        for equipment_id, equipment in self.equipment.items():
+    
+            # Potenza e stato all'inizio dell'intervallo
+            data = equipment.get_data()
+    
+            is_on = bool(data.get("is_on", False))
+    
+            power_kw = float(
+                data.get("power_kw", 0.0) or 0.0
+            )
+    
+            if not is_on:
+                power_kw = 0.0
+    
+            # Energia effettiva consumata nell'intervallo
+            interval_energy_kwh = (
+                power_kw * dt_seconds / 3600.0
+            )
+    
+            # Aggiornamento modello apparecchiatura
+            equipment.update(dt_seconds)
+    
+            self.interval_data[equipment_id] = {
+                "interval_power_kw": power_kw,
+                "interval_energy_kwh": interval_energy_kwh
+            }
+
+    
+    def update_all_old(self, dt_seconds):
 
         if dt_seconds <= 0:
             raise ValueError(
@@ -130,80 +167,61 @@ class EquipmentManager:
     # =====================================
     # POTENZA ISTANTANEA
     # =====================================
-
     def get_instantaneous_power(self):
         """
-        Restituisce i dati elettrici istantanei
-        e il consumo dell'ultimo intervallo
-        di ogni apparecchiatura.
+        Restituisce per ogni apparecchiatura:
+    
+        - Potenza istantanea
+        - Stato ON/OFF
+        - Potenza dell'intervallo trascorso
+        - Energia consumata nell'intervallo
+    
+        L'energia è espressa in kWh.
         """
-
+    
         equipment_data = {}
         total_power_kw = 0.0
-
+    
         for equipment_id, equipment in self.equipment.items():
-
+    
             data = equipment.get_data()
-
+    
             is_on = bool(data.get("is_on", False))
-
+    
             power_kw = float(
                 data.get("power_kw", 0.0) or 0.0
             )
-
+    
             if not is_on:
                 power_kw = 0.0
-
-            # Potenza effettiva durante l'intervallo appena trascorso
-            interval_power_kw = float(
-                data.get("interval_power_kw", power_kw) or 0.0
-            )
-
-            interval_energy_kwh = getattr(
-                equipment,
-                "interval_energy_kwh",
-                None
-            )
-            
-            if interval_energy_kwh is None:
-                raise ValueError(
-                    f"{equipment_id}: interval_energy_kwh non disponibile. "
-                    "Il modello deve calcolare il consumo dell'intervallo."
-                )
-            
-            interval_energy_kwh = float(interval_energy_kwh)
-
-            if not is_on and not data.get("interval_energy_kwh"):
+    
+            interval = self.interval_data.get(equipment_id)
+    
+            if interval is None:
+                interval_power_kw = 0.0
                 interval_energy_kwh = 0.0
-
-            if interval_energy_kwh is not None:
-                interval_energy_kwh = round(
-                    float(interval_energy_kwh), 10
-                )
-
+            else:
+                interval_power_kw = interval["interval_power_kw"]
+                interval_energy_kwh = interval["interval_energy_kwh"]
+    
             equipment_data[equipment_id] = {
-                "equipment_id": equipment_id,
+                "is_on": is_on,
                 "power_kw": round(power_kw, 4),
                 "interval_power_kw": round(
                     interval_power_kw, 4
                 ),
                 "interval_energy_kwh": round(
                     interval_energy_kwh, 10
-                ),
-                "total_energy_kwh": round(
-                    float(data.get("energy_kwh", 0.0) or 0.0),
-                    8
-                ),
-                "is_on": is_on
+                )
             }
-
+    
             total_power_kw += power_kw
-
+    
         return {
             "equipment": equipment_data,
             "total_power_kw": round(total_power_kw, 4)
         }
-
+    
 
     # =====================================
     # RIEPILOGO
