@@ -125,7 +125,63 @@ class SolidTop(BaseEquipment):
         self.zone_on = [False] * 4
         self.zone_heating = [False] * 4
 
+
+
+    
     def update(self, dt_seconds):
+
+        try:
+            dt_seconds = float(dt_seconds)
+        except (TypeError, ValueError):
+            raise ValueError("Intervallo temporale non valido")
+
+        if not math.isfinite(dt_seconds) or dt_seconds <= 0:
+            return
+
+        # POTENZA EFFETTIVA DEL TICK APPENA TRASCORSO
+        interval_power_kw = (
+            self.power_kw if self.is_on else 0.0
+        )
+
+        if not self.is_on:
+
+            self.zone_heating = [False] * 4
+            self.set_power(0.0)
+
+        else:
+
+            total_power = 0.0
+
+            # AGGIORNAMENTO DELLE QUATTRO ZONE
+            for index in range(self.zone_count):
+
+                zone_power = self.update_zone(
+                    index,
+                    dt_seconds
+                )
+
+                total_power += zone_power
+
+            # POTENZA DEL TICK SUCCESSIVO
+            self.set_power(total_power)
+
+        # REGISTRAZIONE ENERGIA DEL TICK PRECEDENTE
+        self.interval_power_kw = interval_power_kw
+
+        self.interval_energy_kwh = (
+            interval_power_kw * dt_seconds / 3600.0
+        )
+
+        self.energy_kwh += self.interval_energy_kwh
+        self.total_energy_kwh = self.energy_kwh
+
+        # CORRENTI E ALLARMI
+        self._update_currents()
+        self._check_alarms()
+
+
+    
+    def update_old(self, dt_seconds):
 
         try:
             dt_seconds = float(dt_seconds)
