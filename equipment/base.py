@@ -82,6 +82,9 @@ class BaseEquipment:
         self.power_kw = 0.0
         self.energy_kwh = 0.0
 
+        self.interval_energy_kwh = 0.0
+        self.total_energy_kwh = 0.0
+
         self.current_l1_a = 0.0
         self.current_l2_a = 0.0
         self.current_l3_a = 0.0
@@ -181,11 +184,13 @@ class BaseEquipment:
         # Evoluzione termica e aggiornamento termostato
         self.update_thermal(dt_seconds)
 
-        # Energia del tick: usa la potenza applicata
-        # durante l'intervallo, non quella del tick successivo.
-        self.energy_kwh += (
+        # Consumo effettivo dell'intervallo appena trascorso
+        self.interval_energy_kwh = (
             interval_power_kw * dt_seconds / 3600.0
         )
+        
+        self.energy_kwh += self.interval_energy_kwh
+        self.total_energy_kwh = self.energy_kwh
 
         # Corrente coerente con la potenza al termine del tick
         self._update_currents()
@@ -387,4 +392,7 @@ class BaseEquipment:
 
             "heating_efficiency": self.heating_efficiency,
             "max_temperature_c": self.max_temperature_c,
+
+            "interval_energy_kwh": self.interval_energy_kwh,
+            "total_energy_kwh": self.total_energy_kwh,
         }
