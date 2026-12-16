@@ -1,6 +1,8 @@
 
 import time
 
+from data.consumption_logger import ConsumptionLogger
+
 
 class SimulationEngine:
 
@@ -9,7 +11,8 @@ class SimulationEngine:
         equipment_manager,
         scheduler=None,
         time_scale=1.0,
-        start_seconds=19800
+        start_seconds=19800,
+        consumption_logger=None
     ):
 
         self.manager = equipment_manager
@@ -28,6 +31,13 @@ class SimulationEngine:
         self.total_cycles = 0
         self.last_update = None
 
+        # Logger dei consumi
+        self.consumption_logger = (
+            consumption_logger
+            if consumption_logger is not None
+            else ConsumptionLogger()
+        )
+
     # =====================================
     # AVVIO
     # =====================================
@@ -38,7 +48,6 @@ class SimulationEngine:
             return False
 
         self.running = True
-
         self.last_update = time.monotonic()
 
         if self.scheduler:
@@ -71,18 +80,32 @@ class SimulationEngine:
                 "Il passo temporale deve essere positivo"
             )
 
+        # Tempo effettivamente simulato
         simulated_dt = dt_seconds * self.time_scale
 
         next_time = self.simulation_time + simulated_dt
 
+        # Aggiornamento scheduler
         if self.scheduler:
             self.scheduler.update(next_time)
 
+        # Aggiornamento apparecchiature
         self.manager.update_all(simulated_dt)
 
         self.simulation_time = next_time
-
         self.total_cycles += 1
+
+        # Lettura potenza istantanea
+        instantaneous_power = (
+            self.manager.get_instantaneous_power()
+        )
+
+        # Registrazione consumi
+        self.consumption_logger.record(
+            simulation_seconds=self.simulation_time,
+            dt_seconds=simulated_dt,
+            instantaneous_power=instantaneous_power
+        )
 
         return self.get_status()
 
@@ -138,6 +161,10 @@ class SimulationEngine:
         minutes = int((daily_seconds % 3600) // 60)
         seconds = int(daily_seconds % 60)
 
+        instantaneous_power = (
+            self.manager.get_instantaneous_power()
+        )
+
         status = {
             "running": self.running,
             "simulation_time_seconds": round(
@@ -149,12 +176,16 @@ class SimulationEngine:
             "time_scale": self.time_scale,
             "total_cycles": self.total_cycles,
 
-            # Riepilogo generale apparecchiature
             "equipment": self.manager.get_summary(),
 
-            # Potenza istantanea di ogni apparecchiatura
-            "instantaneous_power": (
-                self.manager.get_instantaneous_power()
+            "instantaneous_power": instantaneous_power,
+
+            "consumption_file": (
+                self.consumption_logger.get_file_path()
+            ),
+
+            "total_energy_by_equipment": (
+                self.consumption_logger.get_total_energy()
             )
         }
 
@@ -162,4 +193,3 @@ class SimulationEngine:
             status["scheduler"] = self.scheduler.get_status()
 
         return status
-
