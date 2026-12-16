@@ -10,7 +10,10 @@ class ConsumptionLogger:
     da ogni apparecchiatura.
 
     Timestamp: orologio reale del PC.
-    Energia: calcolata sul tempo simulato.
+    Energia: tempo simulato.
+
+    Utilizza interval_energy_kwh quando disponibile.
+    In alternativa calcola il consumo dalla potenza.
     """
 
     def __init__(self, output_dir="database/consumption"):
@@ -18,7 +21,6 @@ class ConsumptionLogger:
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
-        # Nome univoco per ogni sessione
         session_id = datetime.now().astimezone().strftime(
             "%Y%m%d_%H%M%S_%f"
         )
@@ -28,7 +30,6 @@ class ConsumptionLogger:
             f"consumption_{session_id}.csv"
         )
 
-        # Energia cumulativa per apparecchiatura
         self.total_energy = {}
 
         self.fields = [
@@ -65,13 +66,6 @@ class ConsumptionLogger:
         dt_seconds,
         instantaneous_power
     ):
-        """
-        Registra un campione per ogni apparecchiatura.
-
-        instantaneous_power:
-            Dizionario restituito da
-            EquipmentManager.get_instantaneous_power()
-        """
 
         if dt_seconds <= 0:
             raise ValueError("dt_seconds deve essere positivo")
@@ -97,12 +91,31 @@ class ConsumptionLogger:
             if not is_on:
                 power_kw = 0.0
 
-            # Energia consumata nell'intervallo
-            interval_energy = (
-                power_kw * dt_seconds / 3600.0
-            )
+            # Utilizza il consumo effettivo dell'intervallo
+            # quando l'apparecchiatura lo fornisce.
+            if "interval_energy_kwh" in data:
 
-            # Inizializzazione contatore individuale
+                interval_energy = float(
+                    data["interval_energy_kwh"]
+                )
+
+            else:
+
+                # Compatibilità con apparecchiature
+                # che non espongono ancora il dato.
+                interval_power = float(
+                    data.get("interval_power_kw", power_kw)
+                )
+
+                interval_energy = (
+                    interval_power * dt_seconds / 3600.0
+                )
+
+            if interval_energy < 0:
+                raise ValueError(
+                    f"Consumo negativo: {equipment_id}"
+                )
+
             if equipment_id not in self.total_energy:
                 self.total_energy[equipment_id] = 0.0
 
@@ -124,7 +137,6 @@ class ConsumptionLogger:
                 )
             })
 
-        # Scrittura progressiva su disco
         with open(
             self.file_path,
             mode="a",
