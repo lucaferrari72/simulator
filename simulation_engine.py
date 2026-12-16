@@ -148,7 +148,14 @@ class SimulationEngine:
             "simulation_second": seconds,
             "time_scale": self.time_scale,
             "total_cycles": self.total_cycles,
-            "equipment": self.manager.get_summary()
+
+            # Riepilogo generale apparecchiature
+            "equipment": self.manager.get_summary(),
+
+            # Potenza istantanea di ogni apparecchiatura
+            "instantaneous_power": (
+                self.manager.get_instantaneous_power()
+            )
         }
 
         if self.scheduler:
