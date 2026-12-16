@@ -241,7 +241,160 @@ class Dishwasher(BaseEquipment):
     # AGGIORNAMENTO MACCHINA
     # --------------------------------------------------
 
+
+    
     def update(self, dt_seconds):
+
+        dt_seconds = float(dt_seconds)
+
+        if dt_seconds <= 0:
+            return
+
+        # =====================================
+        # CONTABILIZZAZIONE INIZIO INTERVALLO
+        # =====================================
+
+        # La potenza iniziale viene contabilizzata
+        # per tutto l'intervallo appena trascorso.
+
+        interval_power_kw = (
+            self.power_kw if self.is_on else 0.0
+        )
+
+        # =====================================
+        # MACCHINA SPENTA O IN ALLARME
+        # =====================================
+
+        if not self.is_on or self.alarm or self.door_open:
+
+            self.tank_heating = False
+            self.boiler_heating = False
+            self.wash_pump_on = False
+
+            self.set_power(0.0)
+
+        else:
+
+            total_power = 0.0
+
+            # FASE 1: RIEMPIMENTO
+            if self.state == "FILLING":
+
+                self.fill_elapsed += dt_seconds
+
+                fill_rate = (
+                    self.tank_capacity_l / self.fill_duration
+                )
+
+                self.tank_water_l = min(
+                    self.tank_capacity_l,
+                    self.tank_water_l + fill_rate * dt_seconds
+                )
+
+                if self.fill_elapsed >= self.fill_duration:
+
+                    self.tank_water_l = self.tank_capacity_l
+                    self.state = "HEATING"
+
+            # FASE 2: RISCALDAMENTO
+            if self.state == "HEATING":
+
+                tank_power, boiler_power = self.update_heating(
+                    dt_seconds, True, True
+                )
+
+                total_power = tank_power + boiler_power
+
+                if (
+                    self.tank_temperature >= self.tank_setpoint
+                    and self.boiler_temperature >= self.boiler_setpoint
+                ):
+
+                    self.state = "WASHING"
+                    self.phase_elapsed = 0.0
+                    self.cycle_elapsed = 0.0
+
+            # FASE 3: LAVAGGIO
+            elif self.state == "WASHING":
+
+                tank_power, boiler_power = self.update_heating(
+                    dt_seconds, True, False
+                )
+
+                self.wash_pump_on = True
+
+                total_power = (
+                    tank_power + self.pump_power_kw
+                )
+
+                self.phase_elapsed += dt_seconds
+                self.cycle_elapsed += dt_seconds
+
+                wash_duration = self.cycle_duration * 0.70
+
+                if self.phase_elapsed >= wash_duration:
+
+                    self.state = "RINSING"
+                    self.phase_elapsed = 0.0
+
+            # FASE 4: RISCIACQUO
+            elif self.state == "RINSING":
+
+                tank_power, boiler_power = self.update_heating(
+                    dt_seconds, False, True
+                )
+
+                self.wash_pump_on = True
+
+                total_power = (
+                    boiler_power + self.pump_power_kw
+                )
+
+                self.phase_elapsed += dt_seconds
+                self.cycle_elapsed += dt_seconds
+
+                rinse_duration = self.cycle_duration * 0.30
+
+                if self.phase_elapsed >= rinse_duration:
+
+                    self.state = "COMPLETE"
+
+                    self.cycles_completed += 1
+
+                    self.wash_pump_on = False
+                    self.tank_heating = False
+                    self.boiler_heating = False
+
+                    total_power = 0.0
+
+            # FINE CICLO
+            if self.state in ("STANDBY", "COMPLETE"):
+
+                self.wash_pump_on = False
+
+            self.set_power(total_power)
+
+        # =====================================
+        # CONTABILIZZAZIONE ENERGETICA
+        # =====================================
+
+        self.interval_energy_kwh = (
+            interval_power_kw * dt_seconds / 3600.0
+        )
+
+        self.energy_kwh += self.interval_energy_kwh
+
+        self.total_energy_kwh = self.energy_kwh
+
+        # =====================================
+        # AGGIORNAMENTO ELETTRICO
+        # =====================================
+
+        self._update_currents()
+        self._check_alarms()
+
+    
+    def update_old(self, dt_seconds):
 
         if dt_seconds <= 0:
             return
