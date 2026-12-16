@@ -1,6 +1,7 @@
 
-from equipment.base import BaseEquipment
 
+import math
+from equipment.base import BaseEquipment
 
 class BrattPan(BaseEquipment):
 
@@ -84,6 +85,7 @@ class BrattPan(BaseEquipment):
         else:
             self.is_tilted = False
 
+
     def turn_off(self):
 
         super().turn_off()
@@ -91,86 +93,96 @@ class BrattPan(BaseEquipment):
         self.is_heating = False
         self.set_power(0.0)
 
-    
-        def update(self, dt_seconds):
-    
-            if dt_seconds <= 0:
-                return
-    
-            # Potenza realmente assorbita all'inizio del tick
-            interval_power_kw = (
-                self.power_kw if self.is_on else 0.0
-            )
-    
-            # SICUREZZA E CONDIZIONI OPERATIVE
-            if (
-                not self.is_on
-                or not self.heating_enabled
-                or self.is_tilted
-                or self.contents_l <= 0
-            ):
-                self.is_heating = False
-                self.set_power(0.0)
-    
-                self._record_interval_energy(
-                    dt_seconds,
-                    interval_power_kw
-                )
-                return
-    
-            # CONTROLLO TERMOSTATO CON ISTERESI
-            if self.temperature <= (
-                self.setpoint - self.thermostat_hysteresis
-            ):
-                self.is_heating = True
-    
-            elif self.temperature >= self.setpoint:
-                self.is_heating = False
-    
-            # POTENZA PER IL TICK SUCCESSIVO
-            selected_power = (
-                13.5 if self.is_heating else 0.0
-            )
-    
-            self.set_power(selected_power)
-    
-            # MASSA TERMICA EQUIVALENTE
-            thermal_mass = (
-                self.vessel_thermal_mass
-                + self.contents_l * self.content_specific_heat
-            )
-    
-            # POTENZA TERMICA UTILE
-            thermal_power = (
-                self.power_kw * self.heating_efficiency
-            )
-    
-            # DISPERSIONE TERMICA
-            thermal_loss = (
-                self.thermal_loss_coefficient
-                * (self.temperature - self.ambient_temperature)
-            )
-    
-            # BILANCIO ENERGETICO
-            temperature_change = (
-                (thermal_power - thermal_loss)
-                / thermal_mass
-            ) * dt_seconds
-    
-            self.temperature += temperature_change
-    
-            self.temperature = max(
-                self.ambient_temperature,
-                min(self.temperature, 200.0)
-            )
-    
-            # REGISTRAZIONE CONSUMO DEL TICK APPENA TRASCORSO
+    def update(self, dt_seconds):
+
+        try:
+            dt_seconds = float(dt_seconds)
+        except (TypeError, ValueError):
+            return
+
+        if not math.isfinite(dt_seconds) or dt_seconds <= 0:
+            return
+
+        # POTENZA EFFETTIVA DEL TICK PRECEDENTE
+        interval_power_kw = (
+            self.power_kw if self.is_on else 0.0
+        )
+
+        # SICUREZZA E CONDIZIONI OPERATIVE
+        if (
+            not self.is_on
+            or not self.heating_enabled
+            or self.is_tilted
+            or self.contents_l <= 0
+        ):
+
+            self.is_heating = False
+            self.set_power(0.0)
+
             self._record_interval_energy(
                 dt_seconds,
                 interval_power_kw
             )
 
+            self._check_alarms()
+            return
 
+        # CONTROLLO TERMOSTATO CON ISTERESI
+        if self.temperature <= (
+            self.setpoint - self.thermostat_hysteresis
+        ):
+            self.is_heating = True
+
+        elif self.temperature >= self.setpoint:
+            self.is_heating = False
+
+        # POTENZA DEL TICK SUCCESSIVO
+        selected_power = (
+            13.5 if self.is_heating else 0.0
+        )
+
+        self.set_power(selected_power)
+
+        # MASSA TERMICA EQUIVALENTE
+        thermal_mass = (
+            self.vessel_thermal_mass
+            + self.contents_l * self.content_specific_heat
+        )
+
+        # POTENZA TERMICA UTILE
+        thermal_power = (
+            self.power_kw * self.heating_efficiency
+        )
+
+        # DISPERSIONE TERMICA
+        thermal_loss = (
+            self.thermal_loss_coefficient
+            * (
+                self.temperature
+                - self.ambient_temperature
+            )
+        )
+
+        # BILANCIO ENERGETICO
+        temperature_change = (
+            (thermal_power - thermal_loss)
+            / thermal_mass
+        ) * dt_seconds
+
+        self.temperature += temperature_change
+
+        self.temperature = max(
+            self.ambient_temperature,
+            min(self.temperature, 200.0)
+        )
+
+        # CONSUMO DEL TICK PRECEDENTE
+        self._record_interval_energy(
+            dt_seconds,
+            interval_power_kw
+        )
+
+        self._check_alarms()
 
     
     def update_old(self, dt_seconds):
