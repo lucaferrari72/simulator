@@ -123,7 +123,30 @@
     "enabled": true,
     "startup_delay_seconds": 0
   },
+  "thermal_models": {
 
+    "refrigeration": {
+      "setpoint_c": 4.0,
+      "hysteresis_c": 2.0,
+      "ambient_temperature_c": 25.0,
+      "defrost_interval_seconds": 21600,
+      "defrost_duration_seconds": 600
+    },
+
+    "fryers": {
+      "setpoint_c": 180.0,
+      "hysteresis_c": 1.0,
+      "ambient_temperature_c": 20.0
+    },
+
+    "ovens": {
+      "chamber_setpoint_c": 180.0,
+      "core_target_temperature_c": 75.0,
+      "hysteresis_c": 1.0,
+      "ambient_temperature_c": 20.0
+    }
+  },
+ 
   "equipment_overrides": {
     "44422": {
       "startup_delay_seconds": 0
