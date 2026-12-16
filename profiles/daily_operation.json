@@ -1,80 +1,223 @@
-
 {
-    "passengers": 3000,
+  "passengers": 3000,
 
-    "simulation": {
-        "automatic": true,
-        "start_time": "03:30",
-        "time_scale": 1.0,
-        "cycle_seconds": 1
+  "simulation": {
+    "automatic": true,
+    "start_time": "03:30",
+    "time_scale": 1.0,
+    "cycle_seconds": 1,
+    "random_seed": 12345
+  },
+
+  "meals": {
+    "breakfast": {
+      "name": "Colazione",
+      "preparation_start": "04:00",
+      "service_start": "06:00",
+      "service_end": "09:30",
+      "preparation_end": "10:00"
+    },
+    "lunch": {
+      "name": "Pranzo",
+      "preparation_start": "09:00",
+      "service_start": "12:00",
+      "service_end": "14:00",
+      "preparation_end": "15:30"
+    },
+    "dinner": {
+      "name": "Cena",
+      "preparation_start": "16:00",
+      "service_start": "19:00",
+      "service_end": "21:00",
+      "preparation_end": "22:30"
+    }
+  },
+
+  "equipment_profiles": {
+    "refrigeration": {
+      "always_available": true
     },
 
-    "equipment_profiles": {
+    "ovens": {
+      "meals": {
+        "breakfast": {"start": "04:00", "end": "10:30"},
+        "lunch": {"start": "09:00", "end": "15:30"},
+        "dinner": {"start": "14:30", "end": "23:00"}
+      }
+    },
 
-        "refrigeration": [
-            {"start": "00:00", "end": "00:00"}
-        ],
+    "induction": {
+      "meals": {
+        "breakfast": {"start": "04:30", "end": "10:00"},
+        "lunch": {"start": "09:30", "end": "15:00"},
+        "dinner": {"start": "14:30", "end": "22:30"}
+      }
+    },
 
-        "ovens": [
-            {"start": "04:00", "end": "10:30"},
-            {"start": "09:00", "end": "15:30"},
-            {"start": "14:30", "end": "23:00"}
-        ],
+    "fryers": {
+      "meals": {
+        "breakfast": {"start": "05:00", "end": "10:00"},
+        "lunch": {"start": "10:30", "end": "15:00"},
+        "dinner": {"start": "16:30", "end": "22:00"}
+      }
+    },
 
-        "induction": [
-            {"start": "04:30", "end": "10:00"},
-            {"start": "09:30", "end": "15:00"},
-            {"start": "14:30", "end": "22:30"}
-        ],
+    "infrared_grills": {
+      "meals": {
+        "breakfast": {"start": "05:00", "end": "10:00"},
+        "lunch": {"start": "11:00", "end": "14:30"},
+        "dinner": {"start": "17:00", "end": "22:00"}
+      }
+    },
 
-        "fryers": [
-            {"start": "05:00", "end": "10:00"},
-            {"start": "10:30", "end": "15:00"},
-            {"start": "16:30", "end": "22:00"}
-        ],
+    "frytops": {
+      "meals": {
+        "breakfast": {"start": "05:00", "end": "10:00"},
+        "lunch": {"start": "10:30", "end": "15:00"},
+        "dinner": {"start": "16:30", "end": "22:00"}
+      }
+    },
 
-        "infrared_grills": [
-            {"start": "05:00", "end": "10:00"},
-            {"start": "11:00", "end": "14:30"},
-            {"start": "17:00", "end": "22:00"}
-        ],
+    "solid_tops": {
+      "meals": {
+        "breakfast": {"start": "05:00", "end": "10:00"},
+        "lunch": {"start": "10:30", "end": "15:00"},
+        "dinner": {"start": "16:30", "end": "22:00"}
+      }
+    },
 
-        "frytops": [
-            {"start": "05:00", "end": "10:00"},
-            {"start": "10:30", "end": "15:00"},
-            {"start": "16:30", "end": "22:00"}
-        ],
+    "bratt_pans": {
+      "meals": {
+        "breakfast": {"start": "05:00", "end": "10:00"},
+        "lunch": {"start": "10:30", "end": "15:00"},
+        "dinner": {"start": "16:30", "end": "22:00"}
+      }
+    },
 
-        "solid_tops": [
-            {"start": "05:00", "end": "10:00"},
-            {"start": "10:30", "end": "15:00"},
-            {"start": "16:30", "end": "22:00"}
-        ],
+    "boiling_kettles": {
+      "meals": {
+        "breakfast": {"start": "04:30", "end": "10:00"},
+        "lunch": {"start": "09:00", "end": "15:00"},
+        "dinner": {"start": "14:30", "end": "22:00"}
+      }
+    },
 
-        "bratt_pans": [
-            {"start": "05:00", "end": "10:00"},
-            {"start": "10:30", "end": "15:00"},
-            {"start": "16:30", "end": "22:00"}
-        ],
+    "dishwashing": {
+      "meals": {
+        "breakfast": {"start": "06:00", "end": "10:30"},
+        "lunch": {"start": "11:30", "end": "15:30"},
+        "dinner": {"start": "17:30", "end": "23:30"}
+      }
+    },
 
-        "boiling_kettles": [
-            {"start": "04:30", "end": "10:00"},
-            {"start": "09:00", "end": "15:00"},
-            {"start": "14:30", "end": "22:00"}
-        ],
-
-        "dishwashing": [
-            {"start": "06:00", "end": "10:30"},
-            {"start": "11:30", "end": "15:30"},
-            {"start": "17:30", "end": "23:30"}
-        ],
-
-        "ventilation": [
-            {"start": "04:00", "end": "10:30"},
-            {"start": "09:00", "end": "15:30"},
-            {"start": "14:30", "end": "23:30"}
-        ],
-
-        "unknown": []
+    "ventilation": {
+      "meals": {
+        "breakfast": {"start": "04:00", "end": "10:30"},
+        "lunch": {"start": "09:00", "end": "15:30"},
+        "dinner": {"start": "14:30", "end": "23:30"}
+      }
     }
+  },
+
+  "default_equipment_settings": {
+    "enabled": true,
+    "startup_delay_seconds": 0
+  },
+
+  "equipment_overrides": {
+    "44422": {
+      "startup_delay_seconds": 0
+    },
+    "44515": {
+      "startup_delay_seconds": 300
+    },
+    "44516": {
+      "startup_delay_seconds": 600
+    },
+
+    "44458": {
+      "startup_delay_seconds": 0
+    },
+    "44557": {
+      "startup_delay_seconds": 120
+    },
+    "44558": {
+      "startup_delay_seconds": 240
+    },
+    "44710": {
+      "startup_delay_seconds": 360
+    },
+    "44810": {
+      "startup_delay_seconds": 480
+    },
+
+    "44503": {
+      "startup_delay_seconds": 0
+    },
+    "44529": {
+      "startup_delay_seconds": 300
+    },
+    "44531": {
+      "startup_delay_seconds": 600
+    },
+
+    "044519A": {
+      "startup_delay_seconds": 300
+    },
+
+    "444210": {
+      "startup_delay_seconds": 0
+    },
+    "4442": {
+      "startup_delay_seconds": 300
+    },
+
+    "44424": {
+      "startup_delay_seconds": 300
+    },
+
+    "44504": {
+      "startup_delay_seconds": 300
+    },
+
+    "44511": {
+      "startup_delay_seconds": 0
+    },
+
+    "44909": {
+      "startup_delay_seconds": 0
+    },
+    "44919": {
+      "startup_delay_seconds": 300
+    },
+
+    "44716": {
+      "always_available": true
+    },
+    "44812": {
+      "always_available": true
+    },
+    "44801": {
+      "always_available": true
+    },
+    "44807": {
+      "always_available": true
+    },
+    "44808": {
+      "always_available": true
+    },
+
+    "44567": {
+      "startup_delay_seconds": 0
+    },
+    "44569": {
+      "startup_delay_seconds": 0
+    },
+    "44954": {
+      "startup_delay_seconds": 0
+    },
+    "44958": {
+      "startup_delay_seconds": 0
+    }
+  }
 }
