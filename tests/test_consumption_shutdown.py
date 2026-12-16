@@ -39,13 +39,11 @@ def test_consumption_after_shutdown():
 
     manager.turn_off("FRYER_01")
     result = engine.step(1.0)
-
+    
     electrical = result["instantaneous_power"]
 
-    fryer_data = next(
-        item for item in electrical
-        if item["equipment_id"] == "FRYER_01"
-    )
+    fryer_data = electrical["equipment"]["FRYER_01"]
 
+    
     assert fryer_data["power_kw"] == 0.0
     assert fryer.energy_kwh == previous_energy
