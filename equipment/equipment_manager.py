@@ -165,9 +165,8 @@ class EquipmentManager:
             )
 
             if interval_energy_kwh is None:
-                interval_energy_kwh = (
-                    interval_power_kw * 1.0 / 3600.0
-                )
+                interval_energy_kwh = None
+    
 
             interval_energy_kwh = float(
                 interval_energy_kwh
@@ -175,6 +174,11 @@ class EquipmentManager:
 
             if not is_on and not data.get("interval_energy_kwh"):
                 interval_energy_kwh = 0.0
+
+            if interval_energy_kwh is not None:
+                interval_energy_kwh = round(
+                    float(interval_energy_kwh), 10
+                )
 
             equipment_data[equipment_id] = {
                 "equipment_id": equipment_id,
