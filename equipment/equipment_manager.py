@@ -159,18 +159,19 @@ class EquipmentManager:
                 data.get("interval_power_kw", power_kw) or 0.0
             )
 
-            # Energia effettiva dell'intervallo
-            interval_energy_kwh = data.get(
-                "interval_energy_kwh"
+            interval_energy_kwh = getattr(
+                equipment,
+                "interval_energy_kwh",
+                None
             )
-
+            
             if interval_energy_kwh is None:
-                interval_energy_kwh = None
-    
-
-            interval_energy_kwh = float(
-                interval_energy_kwh
-            )
+                raise ValueError(
+                    f"{equipment_id}: interval_energy_kwh non disponibile. "
+                    "Il modello deve calcolare il consumo dell'intervallo."
+                )
+            
+            interval_energy_kwh = float(interval_energy_kwh)
 
             if not is_on and not data.get("interval_energy_kwh"):
                 interval_energy_kwh = 0.0
