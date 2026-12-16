@@ -8,6 +8,51 @@ class EquipmentManager:
         # AUTO, FORCED_ON, FORCED_OFF
         self.operating_modes = {}
 
+        # =====================================
+        # POTENZA ISTANTANEA APPARECCHIATURE
+        # =====================================
+    
+        def get_instantaneous_power(self):
+            """
+            Restituisce la potenza istantanea assorbita
+            da ogni singola apparecchiatura.
+    
+            I valori sono espressi in kW.
+            Non restituisce consumi cumulativi.
+            """
+    
+            equipment_data = {}
+            total_power_kw = 0.0
+    
+            for equipment_id, equipment in self.equipment.items():
+    
+                data = equipment.get_data()
+    
+                power_kw = float(
+                    data.get("power_kw", 0.0) or 0.0
+                )
+    
+                is_on = bool(
+                    data.get("is_on", False)
+                )
+    
+                equipment_data[equipment_id] = {
+                    "is_on": is_on,
+                    "power_kw": round(power_kw, 3)
+                }
+    
+                total_power_kw += power_kw
+    
+            return {
+                "equipment": equipment_data,
+                "total_power_kw": round(total_power_kw, 3)
+            }
+
+
+
+
+
+    
     # =====================================
     # REGISTRAZIONE
     # =====================================
