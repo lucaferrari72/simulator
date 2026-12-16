@@ -240,9 +240,14 @@ class CombiOven(BaseEquipment):
         # ENERGIA
         # =====================================
     
-        self.energy_kwh += (
+        self.interval_power_kw = interval_power_kw
+        
+        self.interval_energy_kwh = (
             interval_power_kw * dt_seconds / 3600.0
         )
+        
+        self.energy_kwh += self.interval_energy_kwh
+        self.total_energy_kwh = self.energy_kwh
     
         self._update_currents()
         self._check_alarms()
