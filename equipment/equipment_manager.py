@@ -11,8 +11,39 @@ class EquipmentManager:
         # =====================================
         # POTENZA ISTANTANEA APPARECCHIATURE
         # =====================================
-    
+
         def get_instantaneous_power(self):
+            """
+            Restituisce la potenza elettrica istantanea
+            assorbita da ogni apparecchiatura.
+    
+            I valori sono espressi in kW.
+            """
+    
+            equipment_data = {}
+            total_power_kw = 0.0
+    
+            for equipment_id, equipment in self.equipment.items():
+    
+                power_kw = (
+                    equipment.power_kw
+                    if equipment.is_on
+                    else 0.0
+                )
+    
+                equipment_data[equipment_id] = {
+                    "power_kw": round(power_kw, 4),
+                    "is_on": equipment.is_on
+                }
+    
+                total_power_kw += power_kw
+    
+            return {
+                "equipment": equipment_data,
+                "total_power_kw": round(total_power_kw, 4)
+            }
+        
+        def get_instantaneous_power_old(self):
             """
             Restituisce la potenza istantanea assorbita
             da ogni singola apparecchiatura.
