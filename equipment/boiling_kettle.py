@@ -102,7 +102,150 @@ class BoilingKettle(BaseEquipment):
         self.is_boiling = False
         self.set_power(0.0)
 
+
+    
     def update(self, dt_seconds):
+
+        try:
+            dt_seconds = float(dt_seconds)
+        except (TypeError, ValueError):
+            return
+
+        if not math.isfinite(dt_seconds) or dt_seconds <= 0:
+            return
+
+        # POTENZA DEL TICK PRECEDENTE
+        interval_power_kw = (
+            self.power_kw if self.is_on else 0.0
+        )
+
+        # CONDIZIONI DI SICUREZZA
+        if (
+            not self.is_on
+            or not self.heating_enabled
+            or self.is_tilted
+            or self.contents_l <= 0
+        ):
+
+            self.jacket_heating = False
+            self.is_boiling = False
+
+            self.set_power(0.0)
+
+            self.jacket_temperature = max(
+                self.ambient_temperature,
+                self.jacket_temperature
+                - 0.002 * dt_seconds
+            )
+
+        else:
+
+            # CONTROLLO TERMOSTATICO
+            if self.liquid_temperature <= (
+                self.setpoint - self.thermostat_hysteresis
+            ):
+                self.jacket_heating = True
+
+            elif self.liquid_temperature >= self.setpoint:
+                self.jacket_heating = False
+
+            # POTENZA ELETTRICA
+            power = (
+                18.0 if self.jacket_heating else 0.0
+            )
+
+            self.set_power(power)
+
+            # POTENZA TERMICA
+            thermal_power = (
+                power * self.heating_efficiency
+            )
+
+            # TRASFERIMENTO CALORE
+            temperature_difference = (
+                self.jacket_temperature
+                - self.liquid_temperature
+            )
+
+            heat_transfer = (
+                self.heat_transfer_coefficient
+                * temperature_difference
+            )
+
+            # DISPERSIONI TERMICHE
+            jacket_loss = (
+                self.thermal_loss_coefficient
+                * (
+                    self.jacket_temperature
+                    - self.ambient_temperature
+                )
+            )
+
+            # TEMPERATURA INTERCAPEDINE
+            jacket_energy = (
+                thermal_power
+                - heat_transfer
+                - jacket_loss
+            )
+
+            self.jacket_temperature += (
+                jacket_energy
+                / self.jacket_thermal_mass
+            ) * dt_seconds
+
+            self.jacket_temperature = max(
+                self.ambient_temperature,
+                min(self.jacket_temperature, 150.0)
+            )
+
+            # TEMPERATURA LIQUIDO
+            liquid_thermal_mass = (
+                self.vessel_thermal_mass
+                + self.contents_l * self.liquid_specific_heat
+            )
+
+            if self.liquid_temperature < 100.0:
+
+                self.liquid_temperature += (
+                    heat_transfer
+                    / liquid_thermal_mass
+                ) * dt_seconds
+
+                self.liquid_temperature = min(
+                    self.liquid_temperature,
+                    100.0
+                )
+
+            # EBOLLIZIONE
+            self.is_boiling = (
+                self.liquid_temperature >= 99.5
+            )
+
+            # INDICE PRESSIONE DIMOSTRATIVO
+            self.jacket_pressure_index = min(
+                100.0,
+                max(
+                    0.0,
+                    (self.jacket_temperature - 20.0) / 1.3
+                )
+            )
+
+        # CONTABILIZZAZIONE ENERGETICA
+        self.interval_power_kw = interval_power_kw
+
+        self.interval_energy_kwh = (
+            interval_power_kw * dt_seconds / 3600.0
+        )
+
+        self.energy_kwh += self.interval_energy_kwh
+        self.total_energy_kwh = self.energy_kwh
+
+        # AGGIORNAMENTO CORRENTI E ALLARMI
+        self._update_currents()
+        self._check_alarms()
+
+
+    def update_old(self, dt_seconds):
 
         if dt_seconds <= 0:
             return
