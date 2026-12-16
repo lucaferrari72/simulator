@@ -154,6 +154,73 @@ class FryTop(BaseEquipment):
             return
 
         # POTENZA APPLICATA DURANTE IL TICK PRECEDENTE
+        interval_power_kw = (
+            self.power_kw if self.is_on else 0.0
+        )
+
+        # AGGIORNAMENTO TERMICO
+        if self.is_on:
+
+            (
+                self.zone_1_temperature,
+                self.zone_1_heating,
+                power_1
+            ) = self.update_zone(
+                self.zone_1_temperature,
+                self.zone_1_setpoint,
+                self.zone_1_on,
+                self.zone_1_heating,
+                dt_seconds
+            )
+
+            (
+                self.zone_2_temperature,
+                self.zone_2_heating,
+                power_2
+            ) = self.update_zone(
+                self.zone_2_temperature,
+                self.zone_2_setpoint,
+                self.zone_2_on,
+                self.zone_2_heating,
+                dt_seconds
+            )
+
+            # POTENZA DEL TICK SUCCESSIVO
+            self.set_power(power_1 + power_2)
+
+        else:
+            self.zone_1_heating = False
+            self.zone_2_heating = False
+            self.set_power(0.0)
+
+        # CONTABILIZZAZIONE ENERGETICA DEL TICK
+        self.interval_power_kw = interval_power_kw
+
+        self.interval_energy_kwh = (
+            interval_power_kw * dt_seconds / 3600.0
+        )
+
+        self.energy_kwh += self.interval_energy_kwh
+        self.total_energy_kwh = self.energy_kwh
+
+        # CORRENTI E ALLARMI
+        self._update_currents()
+        self._check_alarms()
+
+
+
+    
+    def update_old(self, dt_seconds):
+
+        try:
+            dt_seconds = float(dt_seconds)
+        except (TypeError, ValueError):
+            return
+
+        if not math.isfinite(dt_seconds) or dt_seconds <= 0:
+            return
+
+        # POTENZA APPLICATA DURANTE IL TICK PRECEDENTE
         interval_power_kw = self.power_kw
 
         if not self.is_on:
