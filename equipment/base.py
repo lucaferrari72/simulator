@@ -81,6 +81,7 @@ class BaseEquipment:
         self.is_on = False
         self.power_kw = 0.0
         self.energy_kwh = 0.0
+        self.interval_power_kw = 0.0
 
         self.interval_energy_kwh = 0.0
         self.total_energy_kwh = 0.0
@@ -179,7 +180,11 @@ class BaseEquipment:
             return
 
         # Potenza effettiva durante l'intervallo trascorso
-        interval_power_kw = self.power_kw
+        interval_power_kw = (
+            self.power_kw if self.is_on else 0.0
+        )
+
+        self.interval_power_kw = interval_power_kw
 
         # Evoluzione termica e aggiornamento termostato
         self.update_thermal(dt_seconds)
@@ -392,7 +397,7 @@ class BaseEquipment:
 
             "heating_efficiency": self.heating_efficiency,
             "max_temperature_c": self.max_temperature_c,
-
+            "interval_power_kw": self.interval_power_kw,
             "interval_energy_kwh": self.interval_energy_kwh,
             "total_energy_kwh": self.total_energy_kwh,
         }
