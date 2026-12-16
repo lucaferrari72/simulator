@@ -91,7 +91,89 @@ class BrattPan(BaseEquipment):
         self.is_heating = False
         self.set_power(0.0)
 
-    def update(self, dt_seconds):
+    
+        def update(self, dt_seconds):
+    
+            if dt_seconds <= 0:
+                return
+    
+            # Potenza realmente assorbita all'inizio del tick
+            interval_power_kw = (
+                self.power_kw if self.is_on else 0.0
+            )
+    
+            # SICUREZZA E CONDIZIONI OPERATIVE
+            if (
+                not self.is_on
+                or not self.heating_enabled
+                or self.is_tilted
+                or self.contents_l <= 0
+            ):
+                self.is_heating = False
+                self.set_power(0.0)
+    
+                self._record_interval_energy(
+                    dt_seconds,
+                    interval_power_kw
+                )
+                return
+    
+            # CONTROLLO TERMOSTATO CON ISTERESI
+            if self.temperature <= (
+                self.setpoint - self.thermostat_hysteresis
+            ):
+                self.is_heating = True
+    
+            elif self.temperature >= self.setpoint:
+                self.is_heating = False
+    
+            # POTENZA PER IL TICK SUCCESSIVO
+            selected_power = (
+                13.5 if self.is_heating else 0.0
+            )
+    
+            self.set_power(selected_power)
+    
+            # MASSA TERMICA EQUIVALENTE
+            thermal_mass = (
+                self.vessel_thermal_mass
+                + self.contents_l * self.content_specific_heat
+            )
+    
+            # POTENZA TERMICA UTILE
+            thermal_power = (
+                self.power_kw * self.heating_efficiency
+            )
+    
+            # DISPERSIONE TERMICA
+            thermal_loss = (
+                self.thermal_loss_coefficient
+                * (self.temperature - self.ambient_temperature)
+            )
+    
+            # BILANCIO ENERGETICO
+            temperature_change = (
+                (thermal_power - thermal_loss)
+                / thermal_mass
+            ) * dt_seconds
+    
+            self.temperature += temperature_change
+    
+            self.temperature = max(
+                self.ambient_temperature,
+                min(self.temperature, 200.0)
+            )
+    
+            # REGISTRAZIONE CONSUMO DEL TICK APPENA TRASCORSO
+            self._record_interval_energy(
+                dt_seconds,
+                interval_power_kw
+            )
+
+
+
+    
+    def update_old(self, dt_seconds):
 
         if dt_seconds <= 0:
             return
@@ -182,6 +264,22 @@ class BrattPan(BaseEquipment):
             "is_heating": self.is_heating,
             "is_tilted": self.is_tilted
         }
+
+    
+    def _record_interval_energy(self, dt_seconds, interval_power_kw):
+        """Registra il consumo effettivo dell'intervallo."""
+
+        self.interval_power_kw = interval_power_kw
+
+        self.interval_energy_kwh = (
+            interval_power_kw * dt_seconds / 3600.0
+        )
+
+        self.energy_kwh += self.interval_energy_kwh
+        self.total_energy_kwh = self.energy_kwh
+
+        self._update_currents()
+
 
     def get_data(self):
 
